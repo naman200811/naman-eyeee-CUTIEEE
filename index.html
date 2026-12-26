@@ -67,6 +67,7 @@
   <div id="controls">
     <button id="btn-replay" title="Replay intro (R)">Replay</button>
     <button id="btn-pause" title="Pause / Resume (Space)">Pause</button>
+    <button id="btn-music" title="Music (M)">Music: Off</button>
     <button id="btn-fullscreen" title="Fullscreen (F)">Fullscreen</button>
   </div>
 
@@ -83,6 +84,7 @@
     const statusEl = document.getElementById("status");
     const btnReplay = document.getElementById("btn-replay");
     const btnPause = document.getElementById("btn-pause");
+    const btnMusic = document.getElementById("btn-music");
     const btnFullscreen = document.getElementById("btn-fullscreen");
 
     const sampleCanvas = document.createElement("canvas");
@@ -98,6 +100,7 @@
     const audio = new Audio(MUSIC_SRC);
     audio.loop = true;
     let audioStarted = false;
+    let musicPlaying = false;
 
     let dpr = window.devicePixelRatio || 1;
     let screenW = window.innerWidth;
@@ -260,7 +263,28 @@
       if (audioStarted) return;
       audio.play().then(() => {
         audioStarted = true;
-      }).catch(() => {});
+        musicPlaying = true;
+        btnMusic.textContent = "Music: On";
+      }).catch((err) => {
+        statusEl.textContent = "Music blocked: click to enable audio";
+        statusEl.style.display = "flex";
+        console.warn("Audio play failed:", err);
+      });
+    }
+
+    function toggleMusic() {
+      if (!audioStarted) {
+        tryStartAudio();
+        return;
+      }
+      musicPlaying = !musicPlaying;
+      if (musicPlaying) {
+        audio.play().catch((err) => console.warn("Audio resume failed:", err));
+        btnMusic.textContent = "Music: On";
+      } else {
+        audio.pause();
+        btnMusic.textContent = "Music: Off";
+      }
     }
 
     video.addEventListener("loadeddata", () => {
@@ -302,11 +326,14 @@
         replayIntro();
       } else if (e.key === "f" || e.key === "F") {
         toggleFullscreen();
+      } else if (e.code === "KeyM" || e.key === "m" || e.key === "M") {
+        toggleMusic();
       }
     });
 
     btnReplay.addEventListener("click", replayIntro);
     btnPause.addEventListener("click", togglePause);
+    btnMusic.addEventListener("click", toggleMusic);
     btnFullscreen.addEventListener("click", toggleFullscreen);
 
     updateLayout();
